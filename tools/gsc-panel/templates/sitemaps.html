@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Sitemaps – Search Console{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Sitemaps</h1>
+
+<div class="gsc-card" style="margin-bottom:24px;">
+  <div class="gsc-card-title">Add a new sitemap</div>
+  <div style="display:flex;gap:12px;align-items:center;">
+    <div style="color:#5f6368;font-size:13px;">{{ site_url }}</div>
+    <form method="get" action="/gsc/sitemaps/submit" style="display:flex;gap:8px;flex:1;">
+      <input name="url" type="text" placeholder="sitemap.xml"
+             style="flex:1;padding:8px 12px;border:1px solid #dadce0;border-radius:4px;font-size:13px;outline:none;">
+      <button type="submit"
+              style="background:#1a73e8;color:#fff;border:none;border-radius:4px;padding:8px 24px;font-size:13px;cursor:pointer;">
+        Submit
+      </button>
+    </form>
+  </div>
+</div>
+
+<div class="gsc-card" style="padding:0;">
+  <div style="padding:20px 20px 0;display:flex;align-items:center;justify-content:space-between;">
+    <span class="gsc-card-title" style="margin:0;">Submitted sitemaps</span>
+    <span style="font-size:12px;color:#5f6368;">{{ sitemaps|length }} submitted</span>
+  </div>
+
+  {% if sitemaps %}
+  <table class="gsc-table" style="margin-top:8px;">
+    <thead>
+      <tr>
+        <th>Sitemap</th>
+        <th>Type</th>
+        <th>Submitted</th>
+        <th>Last read</th>
+        <th class="num">Discovered URLs</th>
+        <th class="num">Indexed URLs</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in sitemaps %}
+      <tr>
+        <td>
+          <div class="sitemap-url">
+            <a href="{{ s.path }}" target="_blank">{{ s.path }}</a>
+          </div>
+          <div class="sitemap-meta">{{ site_url }}</div>
+        </td>
+        <td>{{ s.type or 'Sitemap' }}</td>
+        <td>{{ s.lastSubmitted }}</td>
+        <td>{{ s.lastDownloaded }}</td>
+        <td class="num">
+          {% set total = namespace(n=0) %}
+          {% for c in s.contents %}{% set total.n = total.n + (c.get('submitted', 0)|int) %}{% endfor %}
+          {{ total.n or '—' }}
+        </td>
+        <td class="num">
+          {% set indexed = namespace(n=0) %}
+          {% for c in s.contents %}{% set indexed.n = indexed.n + (c.get('indexed', 0)|int) %}{% endfor %}
+          {{ indexed.n or '—' }}
+        </td>
+        <td>
+          {% if s.errors and (s.errors|int) > 0 %}
+          <span class="badge badge-poor">
+            <span class="material-icons" style="font-size:14px">error</span>
+            {{ s.errors }} error{% if s.errors != 1 %}s{% endif %}
+          </span>
+          {% elif s.warnings and (s.warnings|int) > 0 %}
+          <span class="badge badge-ni">
+            <span class="material-icons" style="font-size:14px">warning</span>
+            {{ s.warnings }} warning{% if s.warnings != 1 %}s{% endif %}
+          </span>
+          {% else %}
+          <span class="badge badge-good">
+            <span class="material-icons" style="font-size:14px">check_circle</span>
+            Success
+          </span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">
+    <span class="material-icons">account_tree</span>
+    <div>No sitemaps submitted yet.</div>
+    <div style="margin-top:8px;font-size:12px;">Submit a sitemap above to help Google discover your URLs.</div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Discover – Search Console{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Performance: Discover</h1>
+
+<div class="chip-row">
+  <div class="dropdown" id="dd-period">
+    <a class="chip active" onclick="document.getElementById('dd-period').classList.toggle('open')">
+      <span class="material-icons">date_range</span>
+      {% for p,l in periods %}{% if p==period %}{{ l }}{% endif %}{% endfor %}
+      <span class="material-icons">arrow_drop_down</span>
+    </a>
+    <div class="dropdown-menu">
+      {% for p, label in periods %}
+      <a href="/gsc/discover?period={{ p }}" class="{% if p==period %}active{% endif %}">{{ label }}</a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% if not has_data %}
+<div class="info-banner blue">
+  <span class="material-icons">info</span>
+  <span>Discover data appears here once your content is shown in the Google Discover feed. This property currently has no Discover impressions for the selected period.</span>
+</div>
+{% endif %}
+
+<div class="metrics-row" style="grid-template-columns:repeat(3,1fr);">
+  <div class="metric-card clicks selected"><div class="metric-label">Total Clicks</div><div class="metric-value">{{ clicks_total }}</div></div>
+  <div class="metric-card imps"><div class="metric-label">Total Impressions</div><div class="metric-value">{{ impressions_total }}</div></div>
+  <div class="metric-card ctr"><div class="metric-label">Average CTR</div><div class="metric-value">{{ ctr }}</div></div>
+</div>
+
+<div class="gsc-card">
+  <div class="gsc-card-title">Impressions over time</div>
+  <div class="chart-container" style="height:260px;"><canvas id="discChart"></canvas></div>
+</div>
+
+<div class="gsc-card" style="padding:0;">
+  <div style="padding:20px 20px 8px;"><span class="gsc-card-title" style="margin:0">Top pages in Discover</span></div>
+  {% if pages %}
+  <div class="table-wrap">
+    <table class="gsc-table" data-paginate>
+      <thead><tr><th onclick="sortTable(this,0)">Page</th><th class="num" onclick="sortTable(this,1)">Clicks</th><th class="num" onclick="sortTable(this,2)">Impressions</th><th class="num" onclick="sortTable(this,3)">CTR</th></tr></thead>
+      <tbody data-page-size="10">
+        {% for p in pages %}
+        <tr><td><a href="{{ p.key }}" target="_blank">{{ p.key }}</a></td><td class="num">{{ p.clicks }}</td><td class="num">{{ p.impressions }}</td><td class="num">{{ p.ctr }}%</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="pager">
+      <span>Rows per page:</span>
+      <select onchange="setPageSize(this)"><option>10</option><option>25</option><option>50</option></select>
+      <span class="pager-label"></span>
+      <button class="pager-btn" onclick="changePage(this,-1)"><span class="material-icons">chevron_left</span></button>
+      <button class="pager-btn" onclick="changePage(this,1)"><span class="material-icons">chevron_right</span></button>
+    </div>
+  </div>
+  {% else %}
+  <div class="empty-state"><span class="material-icons">explore_off</span>No Discover pages for this period</div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const gsTooltip = { backgroundColor:'#fff', borderColor:'#1a73e8', borderWidth:1, titleColor:'#3c4043', bodyColor:'#5f6368', padding:10, cornerRadius:8 };
+new Chart(document.getElementById('discChart'), {
+  type:'line',
+  data:{ labels:{{ dates|safe }}, datasets:[
+    { label:'Clicks', data:{{ clicks_series|safe }}, borderColor:'#1a73e8', backgroundColor:'rgba(26,115,232,0.06)', borderWidth:2, pointRadius:0, tension:0.3, fill:true, yAxisID:'y' },
+    { label:'Impressions', data:{{ imps_series|safe }}, borderColor:'#8ab4f8', borderDash:[5,4], borderWidth:2, pointRadius:0, tension:0.3, fill:false, yAxisID:'y1' }
+  ]},
+  options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+    plugins:{ legend:{position:'top',labels:{usePointStyle:true,font:{size:12}}}, tooltip:gsTooltip },
+    scales:{ x:{grid:{display:false},ticks:{font:{size:11},maxTicksLimit:8,maxRotation:0}}, y:{position:'left',grid:{color:'#f1f3f4'},beginAtZero:true}, y1:{position:'right',grid:{display:false},beginAtZero:true} } }
+});
+</script>
+{% endblock %}

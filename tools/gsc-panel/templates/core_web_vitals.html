@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+{% block title %}Core Web Vitals – Search Console{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Core Web Vitals</h1>
+
+{% if not has_crux_key %}
+<!-- Setup Guide Banner -->
+<div class="cwv-setup-card">
+  <div style="display:flex;align-items:flex-start;gap:20px;">
+    <div style="flex-shrink:0;width:48px;height:48px;background:#e8f0fe;border-radius:50%;display:flex;align-items:center;justify-content:center;">
+      <span class="material-icons" style="color:#1a73e8;font-size:28px;">speed</span>
+    </div>
+    <div style="flex:1">
+      <div style="font-size:16px;font-weight:500;color:#3c4043;margin-bottom:6px;">Enable CrUX field data in 3 steps</div>
+      <div style="font-size:13px;color:#5f6368;margin-bottom:16px;">
+        The Chrome UX Report (CrUX) API provides real-user Core Web Vitals from Chrome browsers.
+        It requires a free API key from Google Cloud Console.
+      </div>
+      <div class="setup-steps">
+        <div class="setup-step">
+          <div class="step-num">1</div>
+          <div>
+            <div class="step-title">Open Google Cloud Console</div>
+            <div class="step-desc">Go to <strong>APIs &amp; Services → Credentials</strong> in your GCP project (<code>serpbear-fresh-data</code>)</div>
+          </div>
+        </div>
+        <div class="setup-step">
+          <div class="step-num">2</div>
+          <div>
+            <div class="step-title">Create an API key</div>
+            <div class="step-desc">Click <strong>+ Create Credentials → API Key</strong>. Optionally restrict it to the <em>Chrome UX Report API</em>.</div>
+          </div>
+        </div>
+        <div class="setup-step">
+          <div class="step-num">3</div>
+          <div>
+            <div class="step-title">Add to docker-compose.yml</div>
+            <div class="step-desc">Add <code>- CRUX_API_KEY=AIzaSy...</code> under <code>environment:</code> in the <code>gsc-panel</code> service, then run <code>docker compose up -d gsc-panel</code>.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if has_data %}
+<!-- Field data (CrUX) -->
+<div class="split-2">
+{% for form_factor, label, icon, data, hist_var in [('mobile','Mobile','phone_android',mobile,'mobileHist'), ('desktop','Desktop','desktop_windows',desktop,'desktopHist')] %}
+<div>
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;">
+    <span class="material-icons" style="color:#5f6368">{{ icon }}</span>
+    <span style="font-size:16px;font-weight:500;color:#3c4043;">{{ label }}</span>
+  </div>
+  <div class="cwv-grid" style="grid-template-columns:1fr 1fr;">
+    {% for key in cwv_keys %}
+    {% set m = data[key] %}
+    <div class="cwv-card">
+      <div class="cwv-card-label">{{ m.label }}</div>
+      <div class="cwv-card-name">{{ m.name }}</div>
+      <div class="cwv-p75 {{ m.status }}">{{ m.p75_display }}</div>
+      {% if m.status != 'no-data' %}
+      <div class="cwv-bar-wrap">
+        <div class="cwv-bar-good" style="width:{{ m.good }}%"></div>
+        <div class="cwv-bar-ni" style="width:{{ m.ni }}%"></div>
+        <div class="cwv-bar-poor" style="width:{{ m.poor }}%"></div>
+      </div>
+      <div class="cwv-bar-legend">
+        <span><span class="dot dot-good"></span>{{ m.good }}%</span>
+        <span><span class="dot dot-ni"></span>{{ m.ni }}%</span>
+        <span><span class="dot dot-poor"></span>{{ m.poor }}%</span>
+      </div>
+      <canvas class="spark" id="spark-{{ form_factor }}-{{ key }}"></canvas>
+      {% else %}
+      <div style="font-size:12px;color:#80868b;">No field data</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}
+</div>
+{% endif %}
+
+<!-- Device breakdown from GSC -->
+{% if devices %}
+<div class="gsc-card" style="margin-top:{% if has_data %}24px{% else %}0{% endif %}">
+  <div class="gsc-card-title">Performance by device (last 30 days)</div>
+  <div class="split-2" style="gap:24px;align-items:center;">
+    <div>
+      <table class="gsc-table">
+        <thead><tr>
+          <th>Device</th>
+          <th class="num">Clicks</th>
+          <th class="num">Impressions</th>
+          <th class="num">Avg CTR</th>
+          <th class="num">Avg Position</th>
+        </tr></thead>
+        <tbody>
+          {% for d in devices %}
+          <tr>
+            <td style="display:flex;align-items:center;gap:8px;">
+              <span class="material-icons" style="font-size:16px;color:#5f6368;">
+                {{ 'desktop_windows' if d.key=='DESKTOP' else ('phone_android' if d.key=='MOBILE' else 'tablet') }}
+              </span>
+              {{ d.label }}
+            </td>
+            <td class="num">{{ d.clicks }}</td>
+            <td class="num">{{ d.impressions }}</td>
+            <td class="num">{{ d.ctr }}%</td>
+            <td class="num">{{ d.pos }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div style="max-width:260px;margin:auto;">
+      <canvas id="devDonut" style="max-height:200px;"></canvas>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- PageSpeed Insights links -->
+{% if psi_links %}
+<div class="gsc-card" style="margin-top:16px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+    <span class="gsc-card-title" style="margin:0">Test pages on PageSpeed Insights</span>
+    <span style="font-size:12px;color:#5f6368">Opens in Google's free tool — shows lab + field data</span>
+  </div>
+  <div class="psi-grid">
+    {% for p in psi_links %}
+    <a href="{{ p.psi_url }}" target="_blank" class="psi-link-card">
+      <span class="material-icons">speed</span>
+      <span class="psi-url">{{ p.url | replace('https://','') | replace('http://','') }}</span>
+      <span class="material-icons psi-arrow">open_in_new</span>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Top pages from GSC -->
+{% if top_pages %}
+<div class="gsc-card" style="margin-top:16px;padding:0;">
+  <div style="padding:20px 20px 8px;display:flex;justify-content:space-between;align-items:center;">
+    <span class="gsc-card-title" style="margin:0">Top pages by search traffic (90 days)</span>
+    <span style="font-size:12px;color:#5f6368">{{ top_pages|length }} pages</span>
+  </div>
+  <table class="gsc-table">
+    <thead><tr>
+      <th>Page</th>
+      <th class="num">Clicks</th>
+      <th class="num">Impressions</th>
+      <th class="num">Position</th>
+      <th style="width:100px;text-align:center">Speed Test</th>
+    </tr></thead>
+    <tbody>
+      {% for p in top_pages %}
+      <tr>
+        <td><a href="{{ p.key }}" target="_blank">{{ p.key | replace('https://','') | replace('http://','') }}</a></td>
+        <td class="num">{{ p.clicks }}</td>
+        <td class="num">{{ p.impressions }}</td>
+        <td class="num">{{ p.pos }}</td>
+        <td style="text-align:center">
+          <a href="https://pagespeed.web.dev/report?url={{ p.key | urlencode }}" target="_blank"
+             style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#1a73e8;text-decoration:none;padding:4px 8px;border:1px solid #dadce0;border-radius:4px;">
+            <span class="material-icons" style="font-size:14px;">speed</span> Test
+          </a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<!-- Thresholds -->
+<div class="gsc-card" style="margin-top:16px;">
+  <div class="gsc-card-title">Core Web Vitals thresholds</div>
+  <table class="gsc-table">
+    <thead><tr>
+      <th>Metric</th>
+      <th style="color:#137333">Good</th>
+      <th style="color:#b06000">Needs Improvement</th>
+      <th style="color:#c5221f">Poor</th>
+    </tr></thead>
+    <tbody>
+      <tr><td><strong>LCP</strong> — Largest Contentful Paint</td><td>≤ 2.5s</td><td>2.5s – 4.0s</td><td>&gt; 4.0s</td></tr>
+      <tr><td><strong>INP</strong> — Interaction to Next Paint</td><td>≤ 200ms</td><td>200ms – 500ms</td><td>&gt; 500ms</td></tr>
+      <tr><td><strong>CLS</strong> — Cumulative Layout Shift</td><td>≤ 0.1</td><td>0.1 – 0.25</td><td>&gt; 0.25</td></tr>
+      <tr><td><strong>FCP</strong> — First Contentful Paint</td><td>≤ 1.8s</td><td>1.8s – 3.0s</td><td>&gt; 3.0s</td></tr>
+      <tr><td><strong>TTFB</strong> — Time to First Byte</td><td>≤ 0.8s</td><td>0.8s – 1.8s</td><td>&gt; 1.8s</td></tr>
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+{% if has_data %}
+const mobileHist = {{ mobile_hist|safe }};
+const desktopHist = {{ desktop_hist|safe }};
+function drawSpark(id, series, color){
+  const el = document.getElementById(id);
+  if(!el || !series || !series.length) return;
+  new Chart(el, { type:'line',
+    data:{ labels:series.map((_,i)=>i+1), datasets:[{ data:series, borderColor:color, borderWidth:1.5, pointRadius:0, tension:0.3, fill:false }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false},tooltip:{enabled:false}}, scales:{x:{display:false},y:{display:false}} } });
+}
+{% set sc = {'good':'#34a853','needs-improvement':'#fbbc04','poor':'#ea4335','no-data':'#bdc1c6'} %}
+{% for form_factor, data, hist_var in [('mobile',mobile,'mobileHist'), ('desktop',desktop,'desktopHist')] %}
+{% for key in cwv_keys %}{% if data[key].status != 'no-data' %}
+drawSpark('spark-{{ form_factor }}-{{ key }}', ({{ hist_var }}['{{ key }}']||[]).filter(v=>v!=null), '{{ sc[data[key].status] }}');
+{% endif %}{% endfor %}
+{% endfor %}
+{% endif %}
+
+{% if devices %}
+new Chart(document.getElementById('devDonut'), {
+  type: 'doughnut',
+  data: {
+    labels: [{% for d in devices %}'{{ d.label }}',{% endfor %}],
+    datasets: [{
+      data: [{% for d in devices %}{{ d.clicks }},{% endfor %}],
+      backgroundColor: [{% for d in devices %}'{{ "#1a73e8" if d.key=="DESKTOP" else ("#34a853" if d.key=="MOBILE" else "#fbbc04") }}',{% endfor %}],
+      borderWidth: 2, borderColor: '#fff'
+    }]
+  },
+  options: {
+    cutout: '66%', responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'bottom', labels: { font: { size: 12 }, usePointStyle: true } },
+      tooltip: { backgroundColor:'#fff', borderColor:'#dadce0', borderWidth:1, titleColor:'#3c4043', bodyColor:'#5f6368', padding:10 }
+    }
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

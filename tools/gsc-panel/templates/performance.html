@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+{% block title %}Performance – Search Console{% endblock %}
+
+{% set type_meta = {'web':('language','Web results'),'image':('image','Image results'),'video':('movie','Video results'),'news':('feed','News'),'discover':('explore','Discover'),'googleNews':('newspaper','Google News')} %}
+
+{% macro pager() %}
+<div class="pager">
+  <span>Rows per page:</span>
+  <select onchange="setPageSize(this)"><option>10</option><option>25</option><option>50</option></select>
+  <span class="pager-label"></span>
+  <button class="pager-btn" onclick="changePage(this,-1)"><span class="material-icons">chevron_left</span></button>
+  <button class="pager-btn" onclick="changePage(this,1)"><span class="material-icons">chevron_right</span></button>
+</div>
+{% endmacro %}
+
+{% block content %}
+<h1 class="page-title">Performance: {{ type_meta[type][1] }}</h1>
+
+<!-- Type filter tabs -->
+<div class="chip-row">
+  <div class="type-tabs">
+    {% for t, meta in type_meta.items() %}
+    <a href="/gsc/performance?period={{ period }}&type={{ t }}" class="type-tab {% if type==t %}active{% endif %}">
+      <span class="material-icons">{{ meta[0] }}</span>{{ meta[1] }}
+    </a>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Date range chip + comparison toggle -->
+<div class="chip-row">
+  <div class="dropdown" id="dd-period">
+    <a class="chip active" onclick="document.getElementById('dd-period').classList.toggle('open')">
+      <span class="material-icons">date_range</span>
+      {% for p,l in periods %}{% if p==period %}{{ l }}{% endif %}{% endfor %}
+      <span class="material-icons">arrow_drop_down</span>
+    </a>
+    <div class="dropdown-menu">
+      {% for p, label in periods %}
+      <a href="/gsc/performance?period={{ p }}&type={{ type }}" class="{% if p==period %}active{% endif %}">{{ label }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  <label class="chip" style="cursor:pointer">
+    <input type="checkbox" id="cmpToggle" onchange="toggleCompare()" style="margin-right:4px;">
+    Compare to previous period
+  </label>
+  <span class="chip chip-add"><span class="material-icons">add</span> Add filter</span>
+</div>
+
+<!-- Metric cards (clickable to toggle series) -->
+<div class="metrics-row">
+  <div class="metric-card clicks selected" id="mc-clicks" onclick="toggleMetric('clicks')">
+    <div class="metric-label">Total Clicks</div>
+    <div class="metric-value">{{ clicks_total }}</div>
+    <div class="metric-prev cmp-only" style="display:none">Prev: {{ p_clicks }}</div>
+  </div>
+  <div class="metric-card imps" id="mc-imps" onclick="toggleMetric('imps')">
+    <div class="metric-label">Total Impressions</div>
+    <div class="metric-value">{{ impressions_total }}</div>
+    <div class="metric-prev cmp-only" style="display:none">Prev: {{ p_imps }}</div>
+  </div>
+  <div class="metric-card ctr" id="mc-ctr" onclick="toggleMetric('ctr')">
+    <div class="metric-label">Average CTR</div>
+    <div class="metric-value">{{ avg_ctr }}</div>
+    <div class="metric-prev cmp-only" style="display:none">Prev: {{ p_ctr }}</div>
+  </div>
+  <div class="metric-card position" id="mc-pos" onclick="toggleMetric('pos')">
+    <div class="metric-label">Average Position</div>
+    <div class="metric-value">{{ avg_position }}</div>
+    <div class="metric-prev cmp-only" style="display:none">Prev: {{ p_pos }}</div>
+  </div>
+</div>
+
+<!-- Chart -->
+<div class="gsc-card">
+  <div class="chart-container" style="height:280px;"><canvas id="perfChart"></canvas></div>
+</div>
+
+<!-- Dimension tabs -->
+<div class="gsc-card" style="padding:0;">
+  <div class="tab-bar" style="padding:0 12px;">
+    <button class="tab-btn active" onclick="showTab('perf','queries',this)">Queries</button>
+    <button class="tab-btn" onclick="showTab('perf','pages',this)">Pages</button>
+    <button class="tab-btn" onclick="showTab('perf','countries',this)">Countries</button>
+    <button class="tab-btn" onclick="showTab('perf','devices',this)">Devices</button>
+    <button class="tab-btn" onclick="showTab('perf','dates',this)">Dates</button>
+    <button class="tab-btn" onclick="showTab('perf','appearance',this)">Search Appearance</button>
+  </div>
+
+  <!-- Queries -->
+  <div id="tab-queries" class="tab-content active" data-group="perf">
+    {% if queries %}
+    <div class="table-wrap">
+      <table class="gsc-table" data-paginate>
+        <thead><tr>
+          <th onclick="sortTable(this,0)">Top queries</th>
+          <th class="num" onclick="sortTable(this,1)">Clicks</th>
+          <th class="num" onclick="sortTable(this,2)">Impressions</th>
+          <th class="num" onclick="sortTable(this,3)">CTR</th>
+          <th class="num" onclick="sortTable(this,4)">Position</th>
+        </tr></thead>
+        <tbody data-page-size="10">
+          {% for q in queries %}
+          <tr><td>{{ q.key }}</td><td class="num">{{ q.clicks }}</td><td class="num">{{ q.impressions }}</td><td class="num">{{ q.ctr }}%</td><td class="num">{{ q.pos }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {{ pager() }}
+    </div>
+    {% else %}<div class="empty-state"><span class="material-icons">search_off</span>No query data</div>{% endif %}
+  </div>
+
+  <!-- Pages -->
+  <div id="tab-pages" class="tab-content" data-group="perf">
+    {% if pages %}
+    <div class="table-wrap">
+      <table class="gsc-table" data-paginate>
+        <thead><tr>
+          <th onclick="sortTable(this,0)">Top pages</th>
+          <th class="num" onclick="sortTable(this,1)">Clicks</th>
+          <th class="num" onclick="sortTable(this,2)">Impressions</th>
+          <th class="num" onclick="sortTable(this,3)">CTR</th>
+          <th class="num" onclick="sortTable(this,4)">Position</th>
+        </tr></thead>
+        <tbody data-page-size="10">
+          {% for p in pages %}
+          <tr><td><a href="{{ p.key }}" target="_blank">{{ p.key }}</a></td><td class="num">{{ p.clicks }}</td><td class="num">{{ p.impressions }}</td><td class="num">{{ p.ctr }}%</td><td class="num">{{ p.pos }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {{ pager() }}
+    </div>
+    {% else %}<div class="empty-state"><span class="material-icons">article</span>No page data</div>{% endif %}
+  </div>
+
+  <!-- Countries -->
+  <div id="tab-countries" class="tab-content" data-group="perf">
+    {% if countries %}
+    <div class="split-2" style="padding:16px;">
+      <div class="chart-container" style="height:280px;"><canvas id="countryChart"></canvas></div>
+      <div class="table-wrap">
+        <table class="gsc-table" data-paginate>
+          <thead><tr><th onclick="sortTable(this,0)">Country</th><th class="num" onclick="sortTable(this,1)">Clicks</th><th class="num" onclick="sortTable(this,2)">Impressions</th><th class="num" onclick="sortTable(this,3)">CTR</th></tr></thead>
+          <tbody data-page-size="10">
+            {% for c in countries %}
+            <tr><td>{{ c.flag }} {{ c.name }}</td><td class="num">{{ c.clicks }}</td><td class="num">{{ c.impressions }}</td><td class="num">{{ c.ctr }}%</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {{ pager() }}
+      </div>
+    </div>
+    {% else %}<div class="empty-state"><span class="material-icons">public_off</span>No country data</div>{% endif %}
+  </div>
+
+  <!-- Devices -->
+  <div id="tab-devices" class="tab-content" data-group="perf">
+    {% if devices %}
+    <div class="split-2" style="padding:16px;">
+      <div><div class="donut-wrap" style="height:240px;"><canvas id="perfDeviceChart"></canvas></div></div>
+      <div class="table-wrap">
+        <table class="gsc-table">
+          <thead><tr><th>Device</th><th class="num">Clicks</th><th class="num">Impressions</th><th class="num">CTR</th><th class="num">Position</th></tr></thead>
+          <tbody>
+            {% for d in devices %}
+            <tr><td>{{ d.label }}</td><td class="num">{{ d.clicks }}</td><td class="num">{{ d.impressions }}</td><td class="num">{{ d.ctr }}%</td><td class="num">{{ d.pos }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}<div class="empty-state"><span class="material-icons">devices</span>No device data</div>{% endif %}
+  </div>
+
+  <!-- Dates -->
+  <div id="tab-dates" class="tab-content" data-group="perf">
+    {% if dates_dim %}
+    <div class="table-wrap">
+      <table class="gsc-table" data-paginate>
+        <thead><tr><th onclick="sortTable(this,0)">Date</th><th class="num" onclick="sortTable(this,1)">Clicks</th><th class="num" onclick="sortTable(this,2)">Impressions</th><th class="num" onclick="sortTable(this,3)">CTR</th><th class="num" onclick="sortTable(this,4)">Position</th></tr></thead>
+        <tbody data-page-size="10">
+          {% for d in dates_dim %}
+          <tr><td>{{ d.key }}</td><td class="num">{{ d.clicks }}</td><td class="num">{{ d.impressions }}</td><td class="num">{{ d.ctr }}%</td><td class="num">{{ d.pos }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {{ pager() }}
+    </div>
+    {% else %}<div class="empty-state"><span class="material-icons">calendar_today</span>No date data</div>{% endif %}
+  </div>
+
+  <!-- Search Appearance -->
+  <div id="tab-appearance" class="tab-content" data-group="perf">
+    {% if appearance %}
+    <table class="gsc-table">
+      <thead><tr><th>Search Appearance</th><th class="num">Clicks</th><th class="num">Impressions</th><th class="num">CTR</th><th class="num">Position</th></tr></thead>
+      <tbody>
+        {% for a in appearance %}
+        <tr><td>{{ a.label }}</td><td class="num">{{ a.clicks }}</td><td class="num">{{ a.impressions }}</td><td class="num">{{ a.ctr }}%</td><td class="num">{{ a.pos }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="empty-state" style="padding:40px"><span class="material-icons">stars</span>No special search appearance types detected for this property</div>{% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const gsTooltip = { backgroundColor:'#fff', borderColor:'#1a73e8', borderWidth:1,
+  titleColor:'#3c4043', bodyColor:'#5f6368', padding:10, cornerRadius:8, displayColors:true };
+const dates = {{ dates|safe }};
+const clicksData = {{ clicks_series|safe }};
+const impsData   = {{ imps_series|safe }};
+const prevClicks = {{ prev_clicks|safe }};
+const prevImps   = {{ prev_imps|safe }};
+
+const perfChart = new Chart(document.getElementById('perfChart'), {
+  type:'line',
+  data:{ labels:dates, datasets:[
+    { label:'Clicks', data:clicksData, borderColor:'#1a73e8', backgroundColor:'rgba(26,115,232,0.06)', borderWidth:2, pointRadius:0, tension:0.3, fill:true, yAxisID:'y' },
+    { label:'Impressions', data:impsData, borderColor:'#8ab4f8', borderDash:[5,4], backgroundColor:'rgba(138,180,248,0.04)', borderWidth:2, pointRadius:0, tension:0.3, fill:true, yAxisID:'y1' }
+  ]},
+  options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+    plugins:{ legend:{position:'top',labels:{font:{family:'Roboto',size:12},usePointStyle:true}}, tooltip:gsTooltip },
+    scales:{ x:{grid:{display:false},ticks:{font:{size:11},maxRotation:0,maxTicksLimit:8}},
+      y:{position:'left',grid:{color:'#f1f3f4'},ticks:{font:{size:11}},beginAtZero:true},
+      y1:{position:'right',grid:{display:false},ticks:{font:{size:11}},beginAtZero:true} } }
+});
+
+function toggleCompare() {
+  const on = document.getElementById('cmpToggle').checked;
+  document.querySelectorAll('.cmp-only').forEach(e => e.style.display = on ? '' : 'none');
+  if (on) {
+    perfChart.data.datasets.push(
+      { label:'Clicks (prev)', data:prevClicks, borderColor:'#9aa0a6', borderDash:[3,3], borderWidth:1.5, pointRadius:0, tension:0.3, fill:false, yAxisID:'y' });
+    perfChart.options.scales.x.labels = dates;
+  } else {
+    perfChart.data.datasets = perfChart.data.datasets.filter(d => !d.label.includes('prev'));
+  }
+  perfChart.update();
+}
+
+function toggleMetric(m){ ['clicks','imps','ctr','pos'].forEach(x=>document.getElementById('mc-'+x).classList.toggle('selected',x===m)); }
+
+// Country horizontal bar
+{% if countries %}
+new Chart(document.getElementById('countryChart'), {
+  type:'bar',
+  data:{ labels:[{% for c in countries[:10] %}'{{ c.name }}',{% endfor %}],
+    datasets:[{ label:'Clicks', data:[{% for c in countries[:10] %}{{ c.clicks }},{% endfor %}], backgroundColor:'#1a73e8', borderRadius:4 }] },
+  options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false}, tooltip:gsTooltip }, scales:{ x:{grid:{color:'#f1f3f4'},beginAtZero:true}, y:{grid:{display:false},ticks:{font:{size:11}}} } }
+});
+{% endif %}
+
+// Device donut
+{% if devices %}
+new Chart(document.getElementById('perfDeviceChart'), {
+  type:'doughnut',
+  data:{ labels:[{% for d in devices %}'{{ d.label }}',{% endfor %}],
+    datasets:[{ data:[{% for d in devices %}{{ d.clicks }},{% endfor %}],
+      backgroundColor:[{% for d in devices %}'{{ "#1a73e8" if d.key=="DESKTOP" else ("#34a853" if d.key=="MOBILE" else "#fbbc04") }}',{% endfor %}], borderWidth:2, borderColor:'#fff' }] },
+  options:{ responsive:true, maintainAspectRatio:false, cutout:'66%', plugins:{ legend:{position:'right',labels:{font:{size:12},usePointStyle:true}}, tooltip:gsTooltip } }
+});
+{% endif %}
+</script>
+{% endblock %}

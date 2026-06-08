@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Pages – Search Console{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Pages</h1>
+
+<div class="metrics-row" style="grid-template-columns:repeat(2,1fr);">
+  <div class="metric-card" style="--metric-color:#34a853">
+    <div class="metric-label">Indexed (in search results)</div>
+    <div class="metric-value">{{ total }}</div>
+  </div>
+  <div class="metric-card" style="--metric-color:#5f6368">
+    <div class="metric-label">Period</div>
+    <div class="metric-value" style="font-size:18px;">Last 30 days</div>
+  </div>
+</div>
+
+<div class="gsc-card" style="padding:0;">
+  <div style="padding:20px 20px 0;display:flex;justify-content:space-between;align-items:center;">
+    <span class="gsc-card-title" style="margin:0;">Indexed pages (with impressions)</span>
+    <span style="font-size:12px;color:#5f6368;">{{ total }} URLs</span>
+  </div>
+  {% if pages %}
+  <div class="table-wrap">
+  <table class="gsc-table" style="margin-top:8px;" data-paginate>
+    <thead>
+      <tr>
+        <th onclick="sortTable(this,0)">URL</th>
+        <th class="num" onclick="sortTable(this,1)">Clicks</th>
+        <th class="num" onclick="sortTable(this,2)">Impressions</th>
+        <th class="num" onclick="sortTable(this,3)">Avg position</th>
+      </tr>
+    </thead>
+    <tbody data-page-size="25">
+      {% for p in pages %}
+      <tr>
+        <td>
+          <a href="{{ p.key }}" target="_blank">{{ p.key }}</a>
+          <a href="/gsc/url-inspection?url={{ p.key|urlencode }}"
+             style="margin-left:8px;color:#5f6368;font-size:12px;">inspect</a>
+        </td>
+        <td class="num">{{ p.clicks }}</td>
+        <td class="num">{{ p.impressions }}</td>
+        <td class="num">{{ p.pos }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="pager"><span>Rows per page:</span><select onchange="setPageSize(this)"><option>25</option><option>10</option><option>50</option></select><span class="pager-label"></span><button class="pager-btn" onclick="changePage(this,-1)"><span class="material-icons">chevron_left</span></button><button class="pager-btn" onclick="changePage(this,1)"><span class="material-icons">chevron_right</span></button></div>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <span class="material-icons">article</span>
+    No pages found in the last 30 days
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

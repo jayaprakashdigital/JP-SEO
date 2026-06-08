@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}Overview – Search Console{% endblock %}
+
+{% block content %}
+<div style="display:flex;align-items:center;justify-content:space-between;">
+  <h1 class="page-title">Overview</h1>
+  <div class="dropdown" id="dd-date">
+    <a class="chip active" onclick="document.getElementById('dd-date').classList.toggle('open')">
+      <span class="material-icons">date_range</span> Last 30 days
+      <span class="material-icons">arrow_drop_down</span>
+    </a>
+    <div class="dropdown-menu">
+      <a href="/gsc/performance?period=7" >Last 7 days</a>
+      <a href="/gsc/" class="active">Last 30 days</a>
+      <a href="/gsc/performance?period=90">Last 3 months</a>
+      <a href="/gsc/performance?period=180">Last 6 months</a>
+      <a href="/gsc/performance?period=365">Last 12 months</a>
+    </div>
+  </div>
+</div>
+
+<!-- Comparison metric cards -->
+<div class="metrics-row">
+  <div class="metric-card clicks selected">
+    <span class="material-icons help-icon" title="Total clicks from Google Search results">help_outline</span>
+    <div class="metric-label">Total Clicks</div>
+    <div class="metric-value">{{ clicks_total }}</div>
+    <div class="metric-compare {{ clicks_dir }}">
+      <span class="material-icons">{{ 'arrow_upward' if clicks_dir=='up' else ('arrow_downward' if clicks_dir=='down' else 'remove') }}</span>
+      {{ clicks_chg }} vs prev
+    </div>
+    <div class="metric-prev">Previous: {{ p_clicks }}</div>
+  </div>
+  <div class="metric-card imps">
+    <span class="material-icons help-icon" title="How often your site appeared in results">help_outline</span>
+    <div class="metric-label">Total Impressions</div>
+    <div class="metric-value">{{ imps_total }}</div>
+    <div class="metric-compare {{ imps_dir }}">
+      <span class="material-icons">{{ 'arrow_upward' if imps_dir=='up' else ('arrow_downward' if imps_dir=='down' else 'remove') }}</span>
+      {{ imps_chg }} vs prev
+    </div>
+    <div class="metric-prev">Previous: {{ p_imps }}</div>
+  </div>
+  <div class="metric-card ctr">
+    <span class="material-icons help-icon" title="Clicks ÷ impressions">help_outline</span>
+    <div class="metric-label">Average CTR</div>
+    <div class="metric-value">{{ avg_ctr }}</div>
+    <div class="metric-compare {{ ctr_dir }}">
+      <span class="material-icons">{{ 'arrow_upward' if ctr_dir=='up' else ('arrow_downward' if ctr_dir=='down' else 'remove') }}</span>
+      {{ ctr_chg }} vs prev
+    </div>
+  </div>
+  <div class="metric-card position">
+    <span class="material-icons help-icon" title="Average position in search results (lower is better)">help_outline</span>
+    <div class="metric-label">Average Position</div>
+    <div class="metric-value">{{ avg_position }}</div>
+    <div class="metric-compare {{ pos_dir }}">
+      <span class="material-icons">{{ 'arrow_upward' if pos_dir=='up' else ('arrow_downward' if pos_dir=='down' else 'remove') }}</span>
+      {{ pos_chg }} vs prev
+    </div>
+  </div>
+</div>
+
+<!-- Performance chart -->
+<div class="gsc-card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+    <span class="gsc-card-title" style="margin:0">Search Performance</span>
+    <a href="/gsc/performance" style="font-size:13px;color:#1a73e8;text-decoration:none;">Open full report →</a>
+  </div>
+  <div class="chart-container"><canvas id="mainChart"></canvas></div>
+</div>
+
+<div class="split-2">
+  <!-- Device breakdown donut -->
+  <div class="gsc-card">
+    <div class="gsc-card-title">Clicks by device</div>
+    <div class="donut-wrap"><canvas id="deviceChart"></canvas></div>
+    <ul class="legend-list">
+      <li><span class="sw" style="background:#1a73e8"></span> Desktop <span class="val">{{ dev_data[0].clicks }}</span></li>
+      <li><span class="sw" style="background:#34a853"></span> Mobile <span class="val">{{ dev_data[1].clicks }}</span></li>
+      <li><span class="sw" style="background:#fbbc04"></span> Tablet <span class="val">{{ dev_data[2].clicks }}</span></li>
+    </ul>
+  </div>
+
+  <!-- Top countries -->
+  <div class="gsc-card">
+    <div class="gsc-card-title">Top countries</div>
+    {% if countries %}
+      {% set maxc = countries[0].clicks if countries[0].clicks > 0 else countries[0].impressions %}
+      {% for c in countries[:7] %}
+      <div class="bar-row">
+        <span class="flag">{{ c.flag }}</span>
+        <span class="lbl">{{ c.name }}</span>
+        <span class="bar-track"><span class="bar-fill" style="width:{{ ((c.clicks if c.clicks>0 else 0)/maxc*100) if maxc else 0 }}%"></span></span>
+        <span class="val">{{ c.clicks }}</span>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state"><span class="material-icons">public_off</span>No country data</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Top queries -->
+<div class="gsc-card" style="padding:0;">
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:20px 20px 8px;">
+    <span class="gsc-card-title" style="margin:0">Top Queries</span>
+    <a href="/gsc/performance" style="font-size:13px;color:#1a73e8;text-decoration:none;">Open report →</a>
+  </div>
+  {% if queries %}
+  <table class="gsc-table">
+    <thead><tr>
+      <th onclick="sortTable(this,0)">Query</th>
+      <th class="num" onclick="sortTable(this,1)">Clicks</th>
+      <th class="num" onclick="sortTable(this,2)">Impressions</th>
+      <th class="num" onclick="sortTable(this,3)">CTR</th>
+      <th class="num" onclick="sortTable(this,4)">Position</th>
+    </tr></thead>
+    <tbody>
+      {% for q in queries %}
+      <tr>
+        <td>{{ q.key }}</td>
+        <td class="num">{{ q.clicks }}</td>
+        <td class="num">{{ q.impressions }}</td>
+        <td class="num">{{ q.ctr }}%</td>
+        <td class="num">{{ q.pos }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state"><span class="material-icons">search_off</span>No data available for this period</div>
+  {% endif %}
+</div>
+
+<div class="split-2">
+  <!-- Search appearance -->
+  <div class="gsc-card">
+    <div class="gsc-card-title">Search Appearance</div>
+    {% if search_appearance %}
+    <table class="gsc-table">
+      <thead><tr><th>Type</th><th class="num">Clicks</th><th class="num">Impr.</th></tr></thead>
+      <tbody>
+        {% for s in search_appearance %}
+        <tr><td>{{ s.label }}</td><td class="num">{{ s.clicks }}</td><td class="num">{{ s.impressions }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state" style="padding:30px"><span class="material-icons">stars</span>No special search appearance types detected</div>
+    {% endif %}
+  </div>
+
+  <!-- Discover -->
+  <div class="gsc-card">
+    <div class="gsc-card-title">Discover</div>
+    {% if has_discover %}
+    <div style="display:flex;gap:32px;">
+      <div><div class="metric-label">Clicks</div><div style="font-size:24px;color:#1a73e8;font-family:Google Sans">{{ discover_clicks }}</div></div>
+      <div><div class="metric-label">Impressions</div><div style="font-size:24px;color:#5e35b1;font-family:Google Sans">{{ discover_imps }}</div></div>
+    </div>
+    <a href="/gsc/discover" style="font-size:13px;color:#1a73e8;text-decoration:none;display:inline-block;margin-top:12px;">Open Discover report →</a>
+    {% else %}
+    <div class="empty-state" style="padding:30px"><span class="material-icons">explore_off</span>No Discover data available for this property</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const gsTooltip = { backgroundColor:'#fff', borderColor:'#1a73e8', borderWidth:1,
+  titleColor:'#3c4043', bodyColor:'#5f6368', padding:10, cornerRadius:8,
+  titleFont:{family:'Google Sans',size:12}, bodyFont:{family:'Roboto',size:12}, displayColors:true };
+
+new Chart(document.getElementById('mainChart'), {
+  type:'line',
+  data:{ labels:{{ dates|safe }},
+    datasets:[
+      { label:'Clicks', data:{{ clicks_series|safe }}, borderColor:'#1a73e8',
+        backgroundColor:'rgba(26,115,232,0.06)', borderWidth:2, pointRadius:0, tension:0.3, fill:true, yAxisID:'y' },
+      { label:'Impressions', data:{{ imps_series|safe }}, borderColor:'#8ab4f8', borderDash:[5,4],
+        backgroundColor:'rgba(138,180,248,0.04)', borderWidth:2, pointRadius:0, tension:0.3, fill:true, yAxisID:'y1' }
+    ]},
+  options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+    plugins:{ legend:{position:'top',labels:{font:{family:'Roboto',size:12},usePointStyle:true}}, tooltip:gsTooltip },
+    scales:{ x:{grid:{display:false},ticks:{font:{size:11},maxRotation:0,maxTicksLimit:8}},
+      y:{position:'left',grid:{color:'#f1f3f4'},ticks:{font:{size:11}},beginAtZero:true},
+      y1:{position:'right',grid:{display:false},ticks:{font:{size:11}},beginAtZero:true} } }
+});
+
+new Chart(document.getElementById('deviceChart'), {
+  type:'doughnut',
+  data:{ labels:['Desktop','Mobile','Tablet'],
+    datasets:[{ data:{{ dev_json|safe }}, backgroundColor:['#1a73e8','#34a853','#fbbc04'], borderWidth:2, borderColor:'#fff' }] },
+  options:{ responsive:true, maintainAspectRatio:false, cutout:'68%',
+    plugins:{ legend:{display:false}, tooltip:gsTooltip } }
+});
+</script>
+{% endblock %}

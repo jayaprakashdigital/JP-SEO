@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Settings – Search Console{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Settings</h1>
+
+<div class="gsc-card">
+  <div class="gsc-card-title">Property details</div>
+  <div class="setting-row"><div class="setting-key">Property</div><div class="setting-val">{{ site_url }}</div></div>
+  <div class="setting-row"><div class="setting-key">Property type</div><div class="setting-val">{{ site_type }}</div></div>
+  <div class="setting-row"><div class="setting-key">Verification status</div>
+    <div class="setting-val">
+      {% if verified %}<span class="api-pill ok"><span class="material-icons">check_circle</span> Verified</span>
+      {% else %}<span class="api-pill off"><span class="material-icons">error</span> Not verified</span>{% endif %}
+    </div>
+  </div>
+  <div class="setting-row"><div class="setting-key">Permission level</div><div class="setting-val">{{ permission }}</div></div>
+  <div class="setting-row"><div class="setting-key">HTTPS</div><div class="setting-val"><span class="api-pill ok"><span class="material-icons">lock</span> Enabled</span></div></div>
+</div>
+
+<div class="gsc-card">
+  <div class="gsc-card-title">Account & API</div>
+  <div class="setting-row"><div class="setting-key">Authenticated user</div><div class="setting-val">{{ user_email }}</div></div>
+  <div class="setting-row"><div class="setting-key">GCP project</div><div class="setting-val">{{ project }}</div></div>
+  <div class="setting-row"><div class="setting-key">Submitted sitemaps</div><div class="setting-val">{{ sitemap_count }}</div></div>
+</div>
+
+<div class="gsc-card">
+  <div class="gsc-card-title">API status</div>
+  {% for name, ok in api_status %}
+  <div class="setting-row">
+    <div class="setting-key">{{ name }}</div>
+    <div class="setting-val">
+      {% if ok %}<span class="api-pill ok"><span class="material-icons">check_circle</span> Connected</span>
+      {% else %}<span class="api-pill off"><span class="material-icons">remove_circle</span> Unavailable</span>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="gsc-card">
+  <div class="gsc-card-title">Security & Manual Actions</div>
+  <div class="setting-row"><div class="setting-key">Manual actions</div><div class="setting-val"><span class="api-pill ok"><span class="material-icons">verified_user</span> No issues detected</span></div></div>
+  <div class="setting-row"><div class="setting-key">Security issues</div><div class="setting-val"><span class="api-pill ok"><span class="material-icons">security</span> No issues detected</span></div></div>
+</div>
+{% endblock %}

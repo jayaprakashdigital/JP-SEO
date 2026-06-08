@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Search Appearance – Search Console{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Search Appearance</h1>
+
+<div class="chip-row">
+  <div class="dropdown" id="dd-period">
+    <a class="chip active" onclick="document.getElementById('dd-period').classList.toggle('open')">
+      <span class="material-icons">date_range</span>
+      {% for p,l in periods %}{% if p==period %}{{ l }}{% endif %}{% endfor %}
+      <span class="material-icons">arrow_drop_down</span>
+    </a>
+    <div class="dropdown-menu">
+      {% for p, label in periods %}
+      <a href="/gsc/search-appearance?period={{ p }}" class="{% if p==period %}active{% endif %}">{{ label }}</a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="info-banner blue">
+  <span class="material-icons">stars</span>
+  <span>Search Appearance shows how your results appear with rich result types (AMP, breadcrumbs, rich snippets, sitelinks searchbox, etc.).</span>
+</div>
+
+<div class="gsc-card" style="padding:0;">
+  <div style="padding:20px 20px 8px;"><span class="gsc-card-title" style="margin:0">Appearance types</span></div>
+  {% if rows %}
+  <table class="gsc-table">
+    <thead><tr>
+      <th onclick="sortTable(this,0)">Search appearance</th>
+      <th class="num" onclick="sortTable(this,1)">Clicks</th>
+      <th class="num" onclick="sortTable(this,2)">Impressions</th>
+      <th class="num" onclick="sortTable(this,3)">CTR</th>
+      <th class="num" onclick="sortTable(this,4)">Position</th>
+    </tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr><td>{{ r.label }}</td><td class="num">{{ r.clicks }}</td><td class="num">{{ r.impressions }}</td><td class="num">{{ r.ctr }}%</td><td class="num">{{ r.pos }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state" style="padding:48px">
+    <span class="material-icons">stars</span>
+    <div style="font-size:15px;color:#3c4043;margin-bottom:6px;">No special search appearance types</div>
+    <div style="font-size:13px;">This property's results currently appear as standard text links. Add structured data (schema.org) to enable rich results like breadcrumbs, FAQs, reviews, and more.</div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

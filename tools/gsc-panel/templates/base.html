@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Search Console{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <link rel="stylesheet" href="/gsc/static/style.css">
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+<!-- Top App Bar -->
+<header class="gsc-header">
+  <div class="gsc-header-left">
+    <button class="menu-btn" onclick="toggleSidebar()">
+      <span class="material-icons">menu</span>
+    </button>
+    <img src="https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_74x24dp.png" alt="Google" height="24" class="google-logo">
+    <span class="gsc-product-name">Search Console</span>
+  </div>
+  <div class="gsc-header-right">
+    <div class="property-selector">
+      <span class="material-icons" style="font-size:16px;color:#5f6368">language</span>
+      <span>{{ site_url }}</span>
+      <span class="material-icons" style="font-size:16px;color:#5f6368">arrow_drop_down</span>
+    </div>
+    <a href="/gsc/settings" class="header-icon-btn" title="Settings">
+      <span class="material-icons">settings</span>
+    </a>
+  </div>
+</header>
+
+<!-- Sidebar -->
+<div class="gsc-layout">
+  <nav class="gsc-sidebar" id="sidebar">
+    <div class="sidebar-section">
+      <a href="/gsc/" class="sidebar-item {% if active=='overview' %}active{% endif %}">
+        <span class="material-icons">home</span><span>Overview</span>
+      </a>
+      <a href="/gsc/?insights=1" class="sidebar-item {% if active=='insights' %}active{% endif %}">
+        <span class="material-icons">lightbulb</span><span>Insights</span>
+      </a>
+    </div>
+
+    <div class="sidebar-label">Search results</div>
+    <div class="sidebar-section">
+      <a href="/gsc/performance?type=web" class="sidebar-item {% if active=='performance' %}active{% endif %}">
+        <span class="material-icons">show_chart</span><span>Performance</span>
+      </a>
+      <a href="/gsc/performance?type=web" class="sidebar-item subitem">
+        <span class="dot-spacer"></span><span>Web results</span>
+      </a>
+      <a href="/gsc/discover" class="sidebar-item subitem {% if active=='discover' %}active{% endif %}">
+        <span class="dot-spacer"></span><span>Discover</span>
+      </a>
+      <a href="/gsc/performance?type=googleNews" class="sidebar-item subitem">
+        <span class="dot-spacer"></span><span>Google News</span>
+      </a>
+      <a href="/gsc/performance?type=image" class="sidebar-item subitem">
+        <span class="dot-spacer"></span><span>Image results</span>
+      </a>
+    </div>
+
+    <div class="sidebar-label">Index</div>
+    <div class="sidebar-section">
+      <a href="/gsc/url-inspection" class="sidebar-item {% if active=='url-inspection' %}active{% endif %}">
+        <span class="material-icons">search</span><span>URL Inspection</span>
+      </a>
+    </div>
+
+    <div class="sidebar-label">Indexing</div>
+    <div class="sidebar-section">
+      <a href="/gsc/indexing" class="sidebar-item {% if active=='indexing' %}active{% endif %}">
+        <span class="material-icons">article</span><span>Pages</span>
+      </a>
+      <a href="/gsc/sitemaps" class="sidebar-item {% if active=='sitemaps' %}active{% endif %}">
+        <span class="material-icons">account_tree</span><span>Sitemaps</span>
+      </a>
+    </div>
+
+    <div class="sidebar-label">Experience</div>
+    <div class="sidebar-section">
+      <a href="/gsc/core-web-vitals" class="sidebar-item {% if active=='page-experience' %}active{% endif %}">
+        <span class="material-icons">auto_awesome</span><span>Page Experience</span>
+        <span class="nav-tag">NEW</span>
+      </a>
+      <a href="/gsc/core-web-vitals" class="sidebar-item {% if active=='core-web-vitals' %}active{% endif %}">
+        <span class="material-icons">speed</span><span>Core Web Vitals</span>
+      </a>
+      <a href="/gsc/settings" class="sidebar-item">
+        <span class="material-icons">lock</span><span>HTTPS</span>
+        <span class="nav-status-dot good" title="HTTPS enabled"></span>
+      </a>
+    </div>
+
+    <div class="sidebar-label">Enhancements</div>
+    <div class="sidebar-section">
+      <a href="/gsc/search-appearance" class="sidebar-item {% if active=='search-appearance' %}active{% endif %}">
+        <span class="material-icons">stars</span><span>Search Appearance</span>
+        <span class="nav-tag">NEW</span>
+      </a>
+      <a href="/gsc/search-appearance" class="sidebar-item">
+        <span class="material-icons">linear_scale</span><span>Breadcrumbs</span>
+      </a>
+    </div>
+
+    <div class="sidebar-label">Security &amp; Manual Actions</div>
+    <div class="sidebar-section">
+      <a href="/gsc/settings" class="sidebar-item">
+        <span class="material-icons">verified_user</span><span>Manual actions</span>
+        <span class="nav-status-dot good" title="No issues"></span>
+      </a>
+      <a href="/gsc/settings" class="sidebar-item">
+        <span class="material-icons">security</span><span>Security issues</span>
+        <span class="nav-status-dot good" title="No issues"></span>
+      </a>
+    </div>
+
+    <div class="sidebar-label">Legacy tools &amp; reports</div>
+    <div class="sidebar-section">
+      <a href="/gsc/links" class="sidebar-item {% if active=='links' %}active{% endif %}">
+        <span class="material-icons">link</span><span>Links</span>
+        <span class="nav-tag">NEW</span>
+      </a>
+      <a href="/gsc/settings" class="sidebar-item {% if active=='settings' %}active{% endif %}">
+        <span class="material-icons">settings</span><span>Settings</span>
+        <span class="nav-tag">NEW</span>
+      </a>
+    </div>
+
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section">
+      <a href="https://search.google.com/search-console" target="_blank" class="sidebar-item">
+        <span class="material-icons">open_in_new</span><span>Open in Google</span>
+      </a>
+    </div>
+  </nav>
+
+  <!-- Main content -->
+  <main class="gsc-main">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('collapsed');
+}
+// Generic table sort
+function sortTable(th, col) {
+  const tbody = th.closest('table').querySelector('tbody');
+  const rows = Array.from(tbody.rows).filter(r => !r.classList.contains('pager-row'));
+  const asc = th.dataset.asc !== 'true';
+  rows.sort((a,b) => {
+    let av = a.cells[col].dataset.sort ?? a.cells[col].textContent;
+    let bv = b.cells[col].dataset.sort ?? b.cells[col].textContent;
+    const an = parseFloat(String(av).replace(/[%,KMs]/g,''));
+    const bn = parseFloat(String(bv).replace(/[%,KMs]/g,''));
+    if (!isNaN(an) && !isNaN(bn)) return asc ? an-bn : bn-an;
+    return asc ? String(av).localeCompare(String(bv)) : String(bv).localeCompare(String(av));
+  });
+  th.closest('tr').querySelectorAll('th').forEach(h => h.classList.remove('sorted-asc','sorted-desc'));
+  th.classList.add(asc ? 'sorted-asc' : 'sorted-desc');
+  th.dataset.asc = asc;
+  rows.forEach(r => tbody.appendChild(r));
+  if (tbody.dataset.paged) paginate(tbody.closest('table'));
+}
+// Pagination
+function paginate(table, pageSize) {
+  const tbody = table.querySelector('tbody');
+  pageSize = pageSize || parseInt(tbody.dataset.pageSize || '10');
+  tbody.dataset.pageSize = pageSize;
+  tbody.dataset.paged = '1';
+  const rows = Array.from(tbody.rows).filter(r => !r.classList.contains('pager-row'));
+  const page = parseInt(tbody.dataset.page || '0');
+  rows.forEach((r,i) => r.style.display = (i >= page*pageSize && i < (page+1)*pageSize) ? '' : 'none');
+}
+function changePage(btn, dir) {
+  const table = btn.closest('.table-wrap').querySelector('table');
+  const tbody = table.querySelector('tbody');
+  const pageSize = parseInt(tbody.dataset.pageSize || '10');
+  const total = Array.from(tbody.rows).filter(r => !r.classList.contains('pager-row')).length;
+  const maxPage = Math.max(0, Math.ceil(total/pageSize)-1);
+  let page = parseInt(tbody.dataset.page || '0') + dir;
+  page = Math.max(0, Math.min(maxPage, page));
+  tbody.dataset.page = page;
+  paginate(table);
+  const label = btn.closest('.pager').querySelector('.pager-label');
+  if (label) label.textContent = (page*pageSize+1)+'–'+Math.min((page+1)*pageSize,total)+' of '+total;
+}
+function setPageSize(sel) {
+  const table = sel.closest('.table-wrap').querySelector('table');
+  const tbody = table.querySelector('tbody');
+  tbody.dataset.page = '0';
+  paginate(table, parseInt(sel.value));
+  const total = Array.from(tbody.rows).filter(r => !r.classList.contains('pager-row')).length;
+  const label = sel.closest('.pager').querySelector('.pager-label');
+  if (label) label.textContent = '1–'+Math.min(parseInt(sel.value),total)+' of '+total;
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('table[data-paginate]').forEach(t => {
+    paginate(t);
+    const wrap = t.closest('.table-wrap');
+    if (wrap) {
+      const tbody = t.querySelector('tbody');
+      const total = Array.from(tbody.rows).filter(r => !r.classList.contains('pager-row')).length;
+      const pageSize = parseInt(tbody.dataset.pageSize || '10');
+      const label = wrap.querySelector('.pager-label');
+      if (label) label.textContent = total ? '1–'+Math.min(pageSize,total)+' of '+total : '0 of 0';
+    }
+  });
+});
+function showTab(group, id, btn) {
+  document.querySelectorAll('.tab-content[data-group="'+group+'"]').forEach(el => el.classList.remove('active'));
+  btn.closest('.tab-bar').querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

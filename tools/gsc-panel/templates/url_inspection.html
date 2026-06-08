@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}URL Inspection – Search Console{% endblock %}
+
+{% block content %}
+<h1 class="page-title">URL Inspection</h1>
+
+<form method="get" action="/gsc/url-inspection">
+  <div class="url-input-bar">
+    <span class="material-icons" style="color:#5f6368;">search</span>
+    <input type="text" name="url" value="{{ inspected_url }}"
+           placeholder="Inspect any URL in {{ site_url }}">
+    <button type="submit">Inspect URL</button>
+  </div>
+</form>
+
+{% if error %}
+<div class="gsc-card" style="border-left:4px solid #ea4335;padding:16px 20px;">
+  <div style="display:flex;gap:8px;align-items:center;color:#c5221f;">
+    <span class="material-icons">error</span>
+    <span style="font-size:14px;">{{ error }}</span>
+  </div>
+</div>
+
+{% elif result %}
+{% set index = result.get('indexStatusResult', {}) %}
+{% set mobile = result.get('mobileUsabilityResult', {}) %}
+{% set rich = result.get('richResultsResult', {}) %}
+
+<!-- Coverage -->
+<div class="gsc-card">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+    {% if index.get('verdict') == 'PASS' %}
+    <span class="material-icons" style="color:#34a853;font-size:32px">check_circle</span>
+    <div>
+      <div style="font-size:16px;font-weight:500;color:#137333">URL is on Google</div>
+      <div style="font-size:13px;color:#5f6368">{{ inspected_url }}</div>
+    </div>
+    {% else %}
+    <span class="material-icons" style="color:#ea4335;font-size:32px">cancel</span>
+    <div>
+      <div style="font-size:16px;font-weight:500;color:#c5221f">URL is not on Google</div>
+      <div style="font-size:13px;color:#5f6368">{{ inspected_url }}</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="gsc-card-title">Coverage</div>
+  <div class="insp-section">
+    {% macro row(k, v, icon='', color='') %}
+    <div class="insp-row">
+      <div class="insp-key">{{ k }}</div>
+      <div class="insp-val">
+        {% if icon %}<span class="material-icons" style="font-size:16px;color:{{ color }};vertical-align:middle;margin-right:4px;">{{ icon }}</span>{% endif %}
+        {{ v }}
+      </div>
+    </div>
+    {% endmacro %}
+
+    {{ row('Verdict', index.get('verdict', '—')) }}
+    {{ row('Coverage state', index.get('coverageState', '—')) }}
+    {{ row('Indexing allowed?', 'Allowed' if index.get('robotsTxtState') == 'ALLOWED' else (index.get('robotsTxtState') or '—'),
+            'check' if index.get('robotsTxtState') == 'ALLOWED' else 'close',
+            '#34a853' if index.get('robotsTxtState') == 'ALLOWED' else '#ea4335') }}
+    {{ row('Crawl allowed?', 'Yes' if not index.get('noIndexReason') else 'Blocked: ' + index.get('noIndexReason',''),
+            'check' if not index.get('noIndexReason') else 'block',
+            '#34a853' if not index.get('noIndexReason') else '#ea4335') }}
+    {{ row('Last crawl', (index.get('lastCrawlTime') or '—')[:10]) }}
+    {{ row('Crawl allowed by robots.txt', index.get('robotsTxtState', '—')) }}
+    {{ row('Page fetch', index.get('pageFetchState', '—')) }}
+    {{ row('Indexing state', index.get('indexingState', '—')) }}
+    {% if index.get('canonicalUrl') %}
+    {{ row('Canonical URL declared by page', index.get('canonicalUrl', '—')) }}
+    {% endif %}
+  </div>
+</div>
+
+<!-- Mobile Usability -->
+<div class="gsc-card">
+  <div class="gsc-card-title">Mobile Usability</div>
+  <div class="insp-row">
+    <div class="insp-key">Result</div>
+    <div class="insp-val">
+      {% if mobile.get('verdict') == 'PASS' %}
+      <span class="status-icon valid">
+        <span class="material-icons">check_circle</span> Page is mobile friendly
+      </span>
+      {% elif mobile.get('verdict') %}
+      <span class="status-icon invalid">
+        <span class="material-icons">cancel</span> {{ mobile.get('verdict') }}
+      </span>
+      {% else %}
+      <span style="color:#5f6368">—</span>
+      {% endif %}
+    </div>
+  </div>
+  {% if mobile.get('issues') %}
+  {% for issue in mobile.get('issues', []) %}
+  <div class="insp-row">
+    <div class="insp-key" style="color:#c5221f">Issue</div>
+    <div class="insp-val">{{ issue.get('issueType', issue) }}</div>
+  </div>
+  {% endfor %}
+  {% endif %}
+</div>
+
+<!-- Rich Results -->
+{% if rich %}
+<div class="gsc-card">
+  <div class="gsc-card-title">Rich Results</div>
+  <div class="insp-row">
+    <div class="insp-key">Status</div>
+    <div class="insp-val">
+      {% if rich.get('verdict') == 'PASS' %}
+      <span class="badge badge-good"><span class="material-icons" style="font-size:14px">check</span> Valid</span>
+      {% else %}
+      <span class="badge badge-neutral">{{ rich.get('verdict', '—') }}</span>
+      {% endif %}
+    </div>
+  </div>
+  {% for item in rich.get('detectedItems', []) %}
+  <div class="insp-row">
+    <div class="insp-key">{{ item.get('richResultType', 'Type') }}</div>
+    <div class="insp-val">
+      {% if item.get('items') %}
+        {{ item.get('items')|length }} item(s) detected
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% elif inspected_url %}
+<div style="text-align:center;padding:60px;color:#5f6368;">
+  <span class="material-icons" style="font-size:48px;display:block;margin-bottom:12px;color:#dadce0">search</span>
+  Fetching results...
+</div>
+
+{% else %}
+<div class="gsc-card" style="text-align:center;padding:48px;">
+  <span class="material-icons" style="font-size:48px;color:#dadce0;display:block;margin-bottom:16px;">search</span>
+  <div style="font-size:16px;color:#3c4043;margin-bottom:8px;">Inspect a URL</div>
+  <div style="font-size:13px;color:#5f6368;">Enter any URL from <strong>{{ site_url }}</strong> to see its index coverage, mobile usability, and rich results status.</div>
+</div>
+{% endif %}
+{% endblock %}
